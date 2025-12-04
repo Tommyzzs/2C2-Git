@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <title>Carte OpenLayers avec GeoJSON externe</title>
+
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/ol@v7.5.1/ol.css">
+  <script src="https://cdn.jsdelivr.net/npm/ol@v7.5.1/dist/ol.js"></script>
+
+  <style>
+    #map {
+      width: 100vw;
+      height: 100vh;
+    }
+  </style>
+</head>
+<body>
+
+  <div id="map"></div>
+
+  <script>
+    // 1️⃣ Carte de base
+    const map = new ol.Map({
+      target: 'map',
+      layers: [
+        new ol.layer.Tile({
+          source: new ol.source.XYZ({
+            url: 'https://basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png'
+          })
+        })
+      ],
+      view: new ol.View({
+        center: [0, 0],
+        zoom: 2
+      })
+    });
+
+    // 2️⃣ Source vectorielle pointant vers ton GeoJSON
+    const geojsonSource = new ol.source.Vector({
+      url: './data/land_matrix_mines.geojson', // <-- Chemin relatif à ton fichier HTML
+      format: new ol.format.GeoJSON()
+    });
+
+    // 3️⃣ Couche vectorielle
+    const geojsonLayer = new ol.layer.Vector({
+      source: geojsonSource,
+      style: new ol.style.Style({
+        stroke: new ol.style.Stroke({
+          color: 'red',
+          width: 2
+        }),
+        fill: new ol.style.Fill({
+          color: 'rgba(255,0,0,0.1)'
+        }),
+        image: new ol.style.Circle({
+          radius: 6,
+          fill: new ol.style.Fill({ color: 'red' })
+        })
+      })
+    });
+
+    // 4️⃣ Ajouter la couche à la carte
+    map.addLayer(geojsonLayer);
+
+    // 5️⃣ Centrer et zoomer automatiquement sur le GeoJSON une fois chargé
+    geojsonSource.on('change', function() {
+      if (geojsonSource.getState() === 'ready') {
+        const extent = geojsonSource.getExtent();
+        map.getView().fit(extent, { padding: [50, 50, 50, 50] });
+      }
+    });
+
+  </script>
+
+</body>
+</html>
